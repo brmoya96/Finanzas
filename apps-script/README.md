@@ -9,7 +9,7 @@ El script lee los correos del Banco de Chile en tu Gmail y agrega cada movimient
 |---|---|
 | Compra con Tarjeta de Crédito | Gasto en la tarjeta (CLP o USD) |
 | Cargo en Cuenta | Gasto en la cuenta corriente |
-| Transferencia a Terceros | Gasto; si el RUT de destino es el tuyo, Transferencia interna |
+| Transferencia a Terceros | Gasto. Si va a tu propia cuenta: Transferencia interna, salvo en el "Banco para efectivo" de la hoja Configuración, que cuenta como gasto en la categoría que indiques ahí |
 | Transferencias de Fondos a … (ej. Servipag) | Gasto |
 | Transferencias de Fondos de … | Ingreso |
 | Aviso de transferencia de fondos | Ingreso, salvo que el que transfiere seas tú (es copia de la anterior) |

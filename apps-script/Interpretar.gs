@@ -31,15 +31,17 @@ function interpretarCorreo(asunto, texto, fechaCorreo, ctx) {
     const f = t.match(/(\d{2}) de (\w+) de (\d{4}) (\d{2}:\d{2})/i);
     if (!m) return null;
     const propia = ctx.config.rut && limpiarRut(rut) === ctx.config.rut;
+    // A tu propia cuenta en el "Banco para efectivo" (Configuración) es plata que sacas para pagar en mano: gasto.
+    const efectivo = propia && ctx.config.bancoEfectivo && normalizar(banco) === ctx.config.bancoEfectivo;
     mov = {
       fecha: f ? fechaChileTexto(f[1], f[2], f[3], f[4]) : fechaCorreo,
       cuenta: cuentaPorDigitos(ctx.cuentas, cuentaOrigen.replace(/\D/g, '').slice(-4)),
-      tipo: propia ? 'Transferencia interna' : 'Gasto',
+      tipo: propia && !efectivo ? 'Transferencia interna' : 'Gasto',
       comercio: nombre,
-      descripcion: 'Transferencia a ' + nombre + (banco ? ' (' + banco + ')' : ''),
+      descripcion: 'Transferencia a ' + nombre + (banco ? ' (' + banco + ')' : '') + (efectivo ? ' para efectivo' : ''),
       monto: monto(m[1], false),
       moneda: 'CLP',
-      categoria: propia ? 'Entre mis cuentas' : '',
+      categoria: efectivo ? ctx.config.categoriaEfectivo : (propia ? 'Entre mis cuentas' : ''),
     };
   } else if (a.startsWith('AVISO DE TRANSFERENCIA DE FONDOS')) {
     // Llega cuando alguien con cuenta en Banco de Chile te transfiere.

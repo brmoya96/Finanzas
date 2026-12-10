@@ -129,6 +129,8 @@ function leerConfig_(ss) {
   return {
     rut: limpiarRut(cfg['Mi RUT'] || ''),
     nombre: normalizar(cfg['Mi nombre'] || ''),
+    bancoEfectivo: normalizar(cfg['Banco para efectivo'] || ''),
+    categoriaEfectivo: cfg['Categoría del efectivo'] || '',
   };
 }
 
