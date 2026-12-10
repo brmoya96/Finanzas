@@ -109,7 +109,9 @@ function interpretarCorreo(asunto, texto, fechaCorreo, ctx) {
     return null;
   }
 
-  if (!mov.categoria) mov.categoria = categorizar(ctx.reglas, mov.comercio + ' ' + mov.descripcion);
+  // Solo el comercio o la contraparte: la descripción trae el nombre del banco (Falabella, Ripley...) y confunde las reglas.
+  if (!mov.categoria) mov.categoria = categorizar(ctx.reglas, mov.comercio);
+  if (!mov.categoria && mov.tipo === 'Ingreso') mov.categoria = 'Transferencias recibidas';
   return mov;
 }
 
