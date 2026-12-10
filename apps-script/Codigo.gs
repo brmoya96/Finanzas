@@ -14,7 +14,7 @@ const HOJA_CUENTAS = 'Cuentas';
 const HOJA_REGLAS = 'Reglas';
 const HOJA_TC = 'Tipos de cambio';
 const HOJA_CONFIG = 'Configuración';
-const CONSULTA = 'from:(bancochile.cl) -subject:(cartola OR "estado de cuenta" OR clave OR notificación)';
+const CONSULTA = '{from:(bancochile.cl) subject:"Liquidación de Remuneración"} -subject:(cartola OR "estado de cuenta" OR clave OR notificación OR Fw)';
 
 // ---------------------------------------------------------------- activadores
 
@@ -60,7 +60,10 @@ function procesar_(filtroFecha, soloMostrar) {
     hilos.forEach(hilo => hilo.getMessages().forEach(msg => {
       const id = msg.getId();
       if (yaCargados.has(id)) return;
-      const mov = interpretarCorreo(msg.getSubject(), textoPlano_(msg.getBody()), msg.getDate(), ctx);
+      const asunto = msg.getSubject();
+      const mov = /Liquidaci.n de Remuneraci.n/i.test(asunto)
+        ? leerLiquidacion_(msg, ctx)
+        : interpretarCorreo(asunto, textoPlano_(msg.getBody()), msg.getDate(), ctx);
       if (!mov) return;
       yaCargados.add(id);
       filas.push([
@@ -108,6 +111,47 @@ function textoPlano_(html) {
     .replace(/\s+/g, ' ');
 }
 
+// ---------------------------------------------------------------- sueldo
+
+/**
+ * Lee el líquido a pagar del PDF adjunto a "Liquidación de Remuneración".
+ * Necesita el servicio avanzado "Drive API" activado en el proyecto (Servicios > Drive API).
+ * Convierte el PDF a un documento temporal para leer el texto y luego lo borra.
+ */
+function leerLiquidacion_(msg, ctx) {
+  if (typeof Drive === 'undefined') {
+    Logger.log('Para leer liquidaciones activa el servicio Drive API (Servicios > + > Drive API).');
+    return null;
+  }
+  const pdf = msg.getAttachments().find(a => /pdf$/i.test(a.getName()));
+  if (!pdf) return null;
+  const doc = Drive.Files.create(
+    { name: 'tmp-liquidacion', mimeType: MimeType.GOOGLE_DOCS },
+    pdf.copyBlob(),
+    { ocrLanguage: 'es' }
+  );
+  let texto = '';
+  try {
+    texto = DocumentApp.openById(doc.id).getBody().getText();
+  } finally {
+    DriveApp.getFileById(doc.id).setTrashed(true);
+  }
+  const m = texto.match(/LIQUIDO A PAGAR\s+([\d.]+)/i);
+  if (!m) return null;
+  const cta = ((texto.match(/N.mero de cuenta\s+(\d+)/i) || [])[1] || '').slice(-4);
+  const periodo = ((msg.getPlainBody().match(/correspondiente a ([^.]+)\./i) || [])[1] || '').trim();
+  return {
+    fecha: msg.getDate(),
+    cuenta: cuentaPorDigitos(ctx.cuentas, cta),
+    tipo: 'Ingreso',
+    comercio: ctx.config.empleador || 'Sueldo',
+    descripcion: 'Liquidación de remuneración ' + periodo,
+    monto: parseInt(m[1].replace(/\./g, ''), 10),
+    moneda: 'CLP',
+    categoria: 'Sueldo',
+  };
+}
+
 // ---------------------------------------------------------------- lectura de hojas
 
 function leerCuentas_(ss) {
@@ -131,6 +175,7 @@ function leerConfig_(ss) {
     nombre: normalizar(cfg['Mi nombre'] || ''),
     bancoEfectivo: normalizar(cfg['Banco para efectivo'] || ''),
     categoriaEfectivo: cfg['Categoría del efectivo'] || '',
+    empleador: cfg['Empleador'] || '',
   };
 }
 
