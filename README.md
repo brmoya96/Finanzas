@@ -2,12 +2,10 @@
 
 Seguimiento personal de gastos, ingresos, inversiones y deudas (CLP, USD y UF).
 
-## Base de datos (Supabase)
+## Cómo está armado
 
-Las migraciones están en `supabase/migrations/`:
-
-- `..._esquema_inicial.sql`: cuentas, movimientos, categorías, reglas de categorización,
-  tipos de cambio, saldos (inversiones y deudas), créditos y presupuestos. Incluye RLS,
-  la vista `resumen_mensual` y triggers que categorizan y convierten a CLP al insertar.
-- `..._categorias_iniciales.sql`: función `sembrar_datos_iniciales(user_id)` con
-  categorías y reglas para comercios chilenos comunes.
+1. **Base de datos:** una planilla de Google Sheets ("Finanzas personales") en Google Drive.
+   La estructura está descrita en [docs/planilla.md](docs/planilla.md).
+2. **Captura automática** (próximo paso): un Google Apps Script lee los correos del
+   Banco de Chile y agrega cada compra o transferencia a la hoja Movimientos.
+3. **Dashboard web** (más adelante): lee la planilla y muestra el resumen.
